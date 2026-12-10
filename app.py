@@ -174,6 +174,10 @@ with info_col:
         a.metric("Saved", mem["saved"], help="Messages the checkpointer holds for this chat, tool messages included.")
         b.metric("Checkpoints", mem["checkpoints"], help="Snapshots saved for this chat, one per graph step.")
         c.metric("Chats", mem["threads"], help="Chats this user has.")
+        st.markdown(f"Context strategy: `{mem['strategy']}`")
+        if mem["summary"]:
+            with st.expander("Running summary (replaces the deleted messages)"):
+                st.markdown(mem["summary"])
         st.markdown(f"Thread `{mem['thread_id']}`, "
                     f"{mem['tool_messages']} tool messages saved, idle threads expire after {mem['ttl_minutes']} min")
         st.markdown(f"Token `{st.session_state.token[:8]}...` belongs to `{mem['user_id']}`")

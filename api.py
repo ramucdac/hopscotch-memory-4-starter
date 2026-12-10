@@ -29,7 +29,7 @@ from langchain_core.messages import HumanMessage
 from pydantic import BaseModel
 
 from assistant.auth import login, resolve_token
-from assistant.config import CHECKPOINT_TTL_MINUTES, redis_client
+from assistant.config import CHECKPOINT_TTL_MINUTES, MEMORY_STRATEGY, redis_client
 from assistant.graph import graph
 from assistant.memory import list_threads, threads_key, touch_thread
 from assistant.tools import cart_key, view_cart
@@ -187,6 +187,9 @@ def history_route(thread_id: str, authorization: str = Header(default="")):
             "user_id": user_id,
             "thread_id": thread_id,
             "ttl_minutes": CHECKPOINT_TTL_MINUTES,
+            # Memory 4: how the thread is kept small, and the running summary so far.
+            "strategy": MEMORY_STRATEGY,
+            "summary": graph.get_state(config).values.get("summary", ""),
             "saved": len(saved),
             "tool_messages": sum(m.type == "tool" for m in saved),
             "checkpoints": sum(1 for _ in graph.get_state_history(config)),

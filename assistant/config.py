@@ -67,3 +67,23 @@ if not CHECKPOINT_REDIS_URL:
 # How long an idle thread is kept, in MINUTES (the checkpointer's unit).
 # 10080 minutes = 7 days, the same rule as Memory 2's chats. Use 1440 (1 day) in class.
 CHECKPOINT_TTL_MINUTES = int(os.getenv("CHECKPOINT_TTL_MINUTES", str(7 * 24 * 60)))
+
+# ---------------------------------------------------------------------------
+# Context control (Memory 4)
+# ---------------------------------------------------------------------------
+# How the agent keeps what it sends to the model small:
+#   none      send the whole saved thread every turn (Memory 3 behaviour)
+#   trim      send only the newest messages that fit MAX_CONTEXT_TOKENS
+#   summary   trim, and also fold old messages into a running summary
+MEMORY_STRATEGY = os.getenv("MEMORY_STRATEGY", "summary").strip().lower()
+if MEMORY_STRATEGY not in ("none", "trim", "summary"):
+    raise SystemExit("MEMORY_STRATEGY must be none, trim or summary.")
+
+# The token budget for the messages sent to the model (the system prompt and the
+# summary come on top). Counted approximately, about 4 characters per token.
+MAX_CONTEXT_TOKENS = int(os.getenv("MAX_CONTEXT_TOKENS", "1500"))
+
+# Summarise when the saved thread holds more than SUMMARY_AFTER messages.
+# After summarising, about KEEP_LAST of the newest messages stay word for word.
+SUMMARY_AFTER = int(os.getenv("SUMMARY_AFTER", "12"))
+KEEP_LAST = int(os.getenv("KEEP_LAST", "6"))

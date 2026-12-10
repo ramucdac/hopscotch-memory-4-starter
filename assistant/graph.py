@@ -56,8 +56,12 @@ def after_agent(state: MessagesState) -> Literal["tools", "__end__"]:
 # ---------------------------------------------------------------------------
 # Graph
 # ---------------------------------------------------------------------------
-def build_graph():
+def build_graph(checkpointer=None):
     """Assemble and compile the agent graph, with the checkpointer from ``checkpointer.py``.
+
+    Args:
+        checkpointer: Optional. memory4/measure.py passes an InMemorySaver so the
+            comparison does not fill the Redis Cloud database.
 
     Returns:
         The compiled graph. Call it with
@@ -73,7 +77,7 @@ def build_graph():
     graph.add_edge("tools", "agent")
 
     # The one line that adds persistence.
-    return graph.compile(checkpointer=make_checkpointer())
+    return graph.compile(checkpointer=checkpointer or make_checkpointer())
 
 
 # Built once when the copy starts, then reused for every request.

@@ -1,7 +1,7 @@
 """Setup check. Run this first: python check_setup.py
 
-It checks the three things the session needs, in order: the Python packages,
-the Redis connection and the language model. It stops at the first failure
+It checks the four things the session needs, in order: the Python packages,
+the Redis connection (Upstash), the language model and the checkpointer. It stops at the first failure
 with a hint about what to fix.
 """
 
@@ -23,5 +23,15 @@ try:
     print("3. Model:", reply.content)
 except Exception as e:
     raise SystemExit(f"3. Model: FAILED ({type(e).__name__}). Check OPENROUTER_API_KEY in .env.")
+
+# Checkpointer (Memory 3): creating it connects to Redis Cloud and builds its indexes.
+try:
+    from assistant.checkpointer import make_checkpointer
+
+    print("4. Checkpointer:", type(make_checkpointer()).__name__)
+except SystemExit:
+    raise
+except Exception as e:
+    raise SystemExit(f"4. Checkpointer: FAILED ({type(e).__name__}: {e}). Run python -m memory3.check_redis for details.")
 
 print("\nAll set.")
