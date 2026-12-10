@@ -20,11 +20,13 @@ The user ID still comes from the token, through config, and never from the model
 from typing import Literal
 
 from langchain_core.messages import SystemMessage
+from langchain_core.runnables import RunnableConfig
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode
 
 from assistant.checkpointer import make_checkpointer
-from assistant.config import llm
+from assistant.config import MEMORY_STRATEGY, llm
+from assistant.context import trim_for_model
 from assistant.prompts import SYSTEM_PROMPT
 from assistant.tools import TOOLS
 
@@ -33,16 +35,28 @@ llm_with_tools = llm.bind_tools(TOOLS)
 
 
 # ---------------------------------------------------------------------------
+# Context strategy
+# ---------------------------------------------------------------------------
+def strategy(config: RunnableConfig) -> str:
+    """The context strategy for this run: from the config if given, else from .env."""
+    return config["configurable"].get("memory_strategy", MEMORY_STRATEGY)
+
+
+# ---------------------------------------------------------------------------
 # Nodes
 # ---------------------------------------------------------------------------
-def agent(state: MessagesState):
-    """Node: call the model with the system prompt and the whole thread so far.
+def agent(state: MessagesState, config: RunnableConfig):
+    """Node: call the model with the system prompt and the thread, trimmed unless the strategy is none.
 
     Returns:
         A state update that appends the model's reply: a final answer or a tool request.
     """
+    messages = state["messages"]
+    if strategy(config) != "none":
+        # The saved thread does not change. Only what the model sees is cut.
+        messages = trim_for_model(messages)
     # The system prompt is added on every call and is never saved in the checkpoint.
-    response = llm_with_tools.invoke([SystemMessage(SYSTEM_PROMPT)] + state["messages"])
+    response = llm_with_tools.invoke([SystemMessage(SYSTEM_PROMPT)] + messages)
     return {"messages": [response]}
 
 
@@ -115,3 +129,4 @@ if __name__ == "__main__":
     saved = graph.get_state(config).values["messages"]
     print("saved messages:", len(saved), "| by type:", {t: sum(m.type == t for m in saved) for t in ("human", "ai", "tool")})
     print("checkpoints in this thread:", len(list(graph.get_state_history(config))))
+    print("strategy:", MEMORY_STRATEGY)
